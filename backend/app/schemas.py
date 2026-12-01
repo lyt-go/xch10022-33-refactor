@@ -29,3 +29,28 @@ class EntryPayload(BaseModel):
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+
+
+class CitationOpenPayload(BaseModel):
+    report_id: int
+    journal_id: int
+    finding_code: str
+    reviewer: str | None = None
+    revision_of: int | None = None
+
+
+class CitationReceiptPayload(BaseModel):
+    reviewer: str | None = None
+    note: str | None = None
+
+
+class CitationResubmitPayload(BaseModel):
+    reviewer: str | None = None
+    journal_id: int | None = None
+    finding_code: str | None = None
+
+
+class CitationEligibilityQuery(BaseModel):
+    journal_id: int
+    finding_code: str
+    at: str | None = None

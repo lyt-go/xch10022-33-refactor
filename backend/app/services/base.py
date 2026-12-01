@@ -44,9 +44,12 @@ class BaseModuleService:
     def get_entry(self, entry_id: int) -> dict[str, Any] | None:
         return store.find(self.MODULE, entry_id)
 
-    def create_entry(self, values: dict[str, Any]) -> tuple[dict[str, Any] | None, list[str]]:
+    def create_entry(self, values: dict[str, Any], remark: str | None = None) -> tuple[dict[str, Any] | None, list[str]]:
         with store.edit(self.MODULE):
-            return self._create_entry(values)
+            entry, missing = self._create_entry(values)
+            if entry is not None:
+                self._after_create(entry, values, remark)
+            return entry, missing
 
     def _create_entry(self, values: dict[str, Any]) -> tuple[dict[str, Any] | None, list[str]]:
         missing = [
@@ -64,11 +67,15 @@ class BaseModuleService:
         rows.append(entry)
         return entry, []
 
-    def run_action(self, entry_id: int, action: str) -> tuple[dict[str, Any] | None, str]:
+    def run_action(
+        self, entry_id: int, action: str, remark: str | None = None
+    ) -> tuple[dict[str, Any] | None, str]:
         with store.edit(self.MODULE):
-            return self._run_action(entry_id, action)
+            return self._run_action(entry_id, action, remark)
 
-    def _run_action(self, entry_id: int, action: str) -> tuple[dict[str, Any] | None, str]:
+    def _run_action(
+        self, entry_id: int, action: str, remark: str | None = None
+    ) -> tuple[dict[str, Any] | None, str]:
         entry = store.find(self.MODULE, entry_id)
         if entry is None:
             return None, f"{self.ENTITY} {entry_id} 不存在或已归档"
@@ -86,7 +93,18 @@ class BaseModuleService:
         entry["status"] = target
         entry["pending"] = target not in ("已确认", self.STATUS_ORDER[-1])
         entry["abnormal"] = action in self.NEGATIVE_ACTIONS
+        self._after_action(entry, action, remark)
         return entry, f"{self.ENTITY}已{action}"
+
+    def _after_create(
+        self, entry: dict[str, Any], values: dict[str, Any], remark: str | None
+    ) -> None:
+        """登记完成后的领域副作用钩子，默认无动作；状态流转仍只发生在服务层。"""
+
+    def _after_action(
+        self, entry: dict[str, Any], action: str, remark: str | None
+    ) -> None:
+        """动作落账后的领域副作用钩子，默认无动作；回执与状态由基类统一返回。"""
 
     def domain_snapshot(self) -> dict[str, Any]:
         """返回本模块的状态统计与业务对象，供其他模块读取。"""
